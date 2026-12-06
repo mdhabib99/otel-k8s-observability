@@ -1,0 +1,75 @@
+apiVersion: opentelemetry.io/v1beta1
+kind: OpenTelemetryCollector
+metadata:
+  name: otel-gateway
+  namespace: observability
+spec:
+  mode: deployment
+  replicas: 2
+  serviceAccount: otel-collector
+  env:
+    - name: OTLP_BACKEND_ENDPOINT
+      valueFrom:
+        secretKeyRef:
+          name: otel-backend
+          key: OTLP_BACKEND_ENDPOINT
+    - name: OTLP_BACKEND_TOKEN
+      valueFrom:
+        secretKeyRef:
+          name: otel-backend
+          key: OTLP_BACKEND_TOKEN
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      cpu: "1"
+      memory: 1Gi
+  config:
+    extensions:
+      health_check: {}
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+    processors:
+      memory_limiter:
+        check_interval: 1s
+        limit_percentage: 75
+        spike_limit_percentage: 20
+      k8sattributes:
+        auth_type: serviceAccount
+        passthrough: false
+      batch:
+        send_batch_size: 8192
+        timeout: 10s
+    exporters:
+      otlphttp/backend:
+        endpoint: ${env:OTLP_BACKEND_ENDPOINT}
+        headers:
+          authorization: Bearer ${env:OTLP_BACKEND_TOKEN}
+        sending_queue:
+          enabled: true
+          queue_size: 10000
+        retry_on_failure:
+          enabled: true
+          max_elapsed_time: 300s
+    service:
+      extensions: [health_check]
+      pipelines:
+        traces:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, batch]
+          exporters: [otlphttp/backend]
+        metrics:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, batch]
+          exporters: [otlphttp/backend]
+        logs:
+          receivers: [otlp]
+          processors: [memory_limiter, k8sattributes, batch]
+          exporters: [otlphttp/backend]
+

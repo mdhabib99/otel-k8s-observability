@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payment-api
+  namespace: payments
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: payment-api
+  template:
+    metadata:
+      labels:
+        app: payment-api
+      annotations:
+        instrumentation.opentelemetry.io/inject-java: "auto-http"
+        resource.opentelemetry.io/service.name: payment-api
+        resource.opentelemetry.io/service.version: "1.0.0"
+        prometheus.io/scrape: "true"
+        prometheus.io/path: /metrics
+        prometheus.io/port: "8080"
+    spec:
+      containers:
+        - name: payment-api
+          image: ghcr.io/example/payment-api:1.0.0
+          ports:
+            - name: http
+              containerPort: 8080
+

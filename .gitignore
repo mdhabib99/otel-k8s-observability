@@ -1,0 +1,6 @@
+.idea/
+.vscode/
+*.local.yaml
+*.secret.yaml
+.DS_Store
+
