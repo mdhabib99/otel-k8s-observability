@@ -6,7 +6,7 @@ metadata:
 spec:
   project: default
   source:
-    repoURL: REPLACE_WITH_THIS_REPOSITORY_URL
+    repoURL: https://github.com/mdhabib99/otel-k8s-observability.git
     targetRevision: main
     path: .
     directory:
